@@ -18,7 +18,7 @@ export class Selector<T, E extends HTMLElement> {
 	reset(): Selector<T, E> {
 		this.mapper = {};
 		if (this.element instanceof HTMLSelectElement) {
-			this.element.innerHTML = "<option selected disabled hidden>[Waiting for selection.]</option>";
+			this.element.innerHTML = "<option selected disabled hidden>[Unselected.]</option>";
 		} else if (this.element instanceof HTMLInputElement) {
 			this.element.value = "";
 		}
@@ -106,16 +106,4 @@ export class Selector<T, E extends HTMLElement> {
 	// 	for (const label of labels) this.remove(label);
 	// 	return this;
 	// }
-
-	hide(): Selector<T, E> {
-		this.element.classList.add("translucent");
-		this.element.inert = true;
-		return this;
-	}
-
-	show(): Selector<T, E> {
-		this.element.classList.remove("translucent");
-		this.element.inert = false;
-		return this;
-	}
 }

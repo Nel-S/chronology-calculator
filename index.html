@@ -41,17 +41,20 @@
 				<input type="file" id="list-form-file-upload" accept=".json,.JSON" class="hidden">
 			</li>
 			<li class="narrow-rounded-box input-entry-decoration stack-vertically">
-				<label class="label" for="mode-form">Mode:</label>
 				<div id="mode-form" class="stack-vertically">
-					<select id="mode-form-order" class="translucent" inert>
+					<!-- The label is actually for the entire div, not just the first selection box.
+					     However, joining it this way allows for the label to be automatically
+						 hidden/shown alongside the rest of the options. -->
+					<label class="label" for="mode-form-order">Mode:</label>
+					<select id="mode-form-order">
 						<!-- Automatically populated when modeOrder is constructed -->
 					</select>
-					<select id="mode-form-range" class="translucent" inert>
+					<select id="mode-form-range">
 						<!-- Automatically populated when modeRange is constructed -->
 					</select>
 					<div class="stack-horizontally spaced">
 						<div>
-							<input type="checkbox" id="mode-form-split-by-metadata" disabled></input>
+							<input type="checkbox" id="mode-form-split-by-metadata"></input>
 							<label for="mode-form-split-by-metadata" class="smaller-label">Split by metadata</label>
 						</div>
 					</div>
@@ -59,27 +62,25 @@
 			</li>
 			<li class="stack-vertically">
 				<div class="narrow-rounded-box input-entry-decoration stack-horizontally spaced">
-					<div class="translucent stack-vertically spaced small-margin" inert>
+					<div class="stack-vertically spaced small-margin">
 						<label class="label" for="datetime-start-form">Start Date:</label>
-						<input type="datetime-local" id="datetime-start-form" onclick="this.showPicker()">
+						<input type="datetime-local" id="datetime-start-form">
 					</div>
-					<div class="translucent stack-vertically spaced small-margin" inert>
+					<div class="stack-vertically spaced small-margin">
 						<label class="label" for="utc-offset-start-form">Timezone:</label>
 						<select id="utc-offset-start-form">
-							<option selected disabled hidden>--</option>
 							<!-- Automatically populated when datetimeWithMemory is constructed -->
 						</select>
 					</div>
 				</div>
 				<div class="narrow-rounded-box input-entry-decoration stack-horizontally spaced">
-					<div class="translucent stack-vertically spaced small-margin" inert>
+					<div class="stack-vertically spaced small-margin">
 						<label class="label" for="datetime-end-form">End Date:</label>
-						<input type="datetime-local" id="datetime-end-form" onclick="this.showPicker()">
+						<input type="datetime-local" id="datetime-end-form">
 					</div>
-					<div class="translucent stack-vertically spaced small-margin" inert>
+					<div class="stack-vertically spaced small-margin">
 						<label class="label" for="utc-offset-end-form">Timezone:</label>
 						<select id="utc-offset-end-form">
-							<option selected disabled hidden>--</option>
 							<!-- Automatically populated when datetimeWithMemory is constructed -->
 						</select>
 					</div>

@@ -99,6 +99,26 @@ export class ElementUtils {
 		if (!element) throw new Error(`No element with selectors \"${selectors}\" could be found.`);
 		return element;
 	}
+
+	static hideElement(element: HTMLElement): void {
+		element.classList.add("translucent");
+		element.inert = true;
+		if (element.id) {
+			document.querySelectorAll<HTMLLabelElement>(`label[for="${element.id}"]`).forEach(
+				(e) => ElementUtils.hideElement(e)
+			);
+		}
+	}
+
+	static showElement(element: HTMLElement): void {
+		element.classList.remove("translucent");
+		element.inert = false;
+		if (element.id) {
+			document.querySelectorAll<HTMLLabelElement>(`label[for="${element.id}"]`).forEach(
+				(e) => ElementUtils.showElement(e)
+			);
+		}
+	}
 }
 
 export class NetworkUtils {

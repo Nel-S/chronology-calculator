@@ -80,29 +80,29 @@ export class ModeOrderSelector {
 		(list: TimeseriesList, indices: [number, number][], metadata: boolean) => Record<string, Entry[]> | Entry[],
 		HTMLSelectElement
 	>;
-	typeSelector: HTMLInputElement
+	typeSelector: HTMLInputElement;
 
 	constructor(ordersElementID: string, typeElementID: string) {
-		this.orderSelector = new Selector<
-			(list: TimeseriesList, indices: [number, number][], metadata: boolean) => Record<string, Entry[]> | Entry[],
-			HTMLSelectElement
-		>(ordersElementID, DEFAULT_ORDERS);
+		this.orderSelector = new Selector(ordersElementID, DEFAULT_ORDERS);
+		this.typeSelector = ElementUtils.getElementOrThrow<HTMLInputElement>(typeElementID);
+
 		if (this.orderSelector.contains("Find Last Entry")) {
 			this.orderSelector.element.value = "Find Last Entry";
 		}
-		this.typeSelector = ElementUtils.getElementOrThrow<HTMLInputElement>(typeElementID);
+		ElementUtils.hideElement(this.orderSelector.element);
 		this.typeSelector.checked = true;
+		ElementUtils.hideElement(this.typeSelector);
 
 		// Update buttons' responsivities depending on list selection
 		window.addEventListener("list-change", (e) => {
 			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
 			const listSelection = e.detail?.selection ?? "";
 			if (listSelection == "From URL" || listSelection == "From File Upload") {
-				this.typeSelector.disabled = true;
-				this.orderSelector.hide();
+				ElementUtils.hideElement(this.typeSelector);
+				ElementUtils.hideElement(this.orderSelector.element);
 			} else {
-				this.typeSelector.disabled = false;
-				this.orderSelector.show();
+				ElementUtils.showElement(this.typeSelector);
+				ElementUtils.showElement(this.orderSelector.element);
 			}
 		});
 	}

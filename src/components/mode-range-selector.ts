@@ -118,18 +118,14 @@ export class ModeRangeSelector {
 		(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][],
 		HTMLSelectElement
 	>;
-	inclusivitySelector: HTMLInputElement;
 
-	constructor(rangesElementID: string, inclusivityElementID: string) {
-		this.rangeSelector = new Selector<
-			(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][],
-			HTMLSelectElement
-		>(rangesElementID, DEFAULT_RANGES);
+	constructor(rangesElementID: string) {
+		this.rangeSelector = new Selector(rangesElementID, DEFAULT_RANGES);
+
 		if (this.rangeSelector.contains("Before End Date")) {
 			this.rangeSelector.element.value = "Before End Date";
 		}
-		this.inclusivitySelector = ElementUtils.getElementOrThrow<HTMLInputElement>(inclusivityElementID);
-		this.inclusivitySelector.checked = false;
+		ElementUtils.hideElement(this.rangeSelector.element);
 
 		// Custom event notifier when new range is selected
 		this.rangeSelector.element.addEventListener("input",
@@ -146,19 +142,16 @@ export class ModeRangeSelector {
 			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
 			const listSelection = e.detail?.selection ?? "";
 			if (listSelection == "From URL" || listSelection == "From File Upload") {
-				this.inclusivitySelector.disabled = true;
-				this.rangeSelector.hide();
+				ElementUtils.hideElement(this.rangeSelector.element);
 			} else {
-				this.inclusivitySelector.disabled = false;
-				this.rangeSelector.show();
+				ElementUtils.showElement(this.rangeSelector.element);
 				this.rangeSelector.element.dispatchEvent(new Event("input"));
 			}
 		});
 	}
 
-	evaluate(list: TimeseriesList, dates: {lower: Date, upper: Date}): [number, number][] {
+	evaluate(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean = false): [number, number][] {
 		const currentFunction = this.rangeSelector.selection.value;
-		const exclusive = this.inclusivitySelector.checked;
 		if (currentFunction == null || exclusive == null) return [];
 		return currentFunction(list, dates, exclusive);
 	}
