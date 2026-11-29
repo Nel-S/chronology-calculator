@@ -25,7 +25,7 @@ const DEFAULT_ORDERS: Record<string, (list: TimeseriesList, indices: [number, nu
 				const median = Math.floor(entries.length/2.);
 				return oddNumberOfEntries ?
 					[entries[median]] :
-					[entries[median], list.entries[median+1]];
+					[entries[median], entries[median+1]];
 			}
 		);
 	},

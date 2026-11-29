@@ -67,7 +67,7 @@ async function onNewList(): Promise<void> {
 
 	outputWindow.write(`[Calculating...]`);
 	updateDatetimeResolution(list);
-	outputWindow.setLastUpdated(list.lastModified);
+	outputWindow.setLastUpdated(list.lastModified, list.lastModifiedPossiblyUnknown);
 	await recalculate();
 }
 

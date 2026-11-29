@@ -1,5 +1,5 @@
-import {externalSchema, timeseriesListSchema, type ExternalList, type TimeseriesList} from "../lists.js";
-import {ElementUtils, NetworkUtils} from "../util.js";
+import {externalSchema, fileSchema, timeseriesListSchema, type ExternalList, type TimeseriesList} from "../lists.js";
+import {ElementUtils, NetworkUtils, RangeUtils} from "../util.js";
 import {Selector} from "./selector.js";
 
 // This is of the format {optgroup: {option: value}}.
@@ -254,11 +254,16 @@ export class ListSelector {
 			return false;
 		}
 
-		// Add to the list of potential lists, and set it as currently-selected one.
+		// Attempt to get the upcoming list element's label and optgroup
 		const newLabel = isFileUpload ?
 			`Custom File #${++this.uploadedFilesCount}` :
 			`Custom URL #${++this.uploadedURLsCount}`;
-		this.listSelector.add(newLabel, [reference]);
+		// Admittedly adapted from Google's search result AI Overview.
+		const optgroup = this.listSelector.element.querySelector(
+			`option[value="${isFileUpload ? "From File Upload" : "From URL"}"]`
+		)?.closest("optgroup");
+		// Add to the list of potential lists, and set it as currently-selected one.
+		this.listSelector.add(newLabel, [reference], optgroup ? {optgroup: optgroup} : undefined);
 		this.listSelector.element.value = newLabel;
 		this.listSelector.element.dispatchEvent(new Event("input"));
 		return true;
@@ -276,11 +281,10 @@ export class ListSelector {
 		if (!listSelection.value?.length) return null;
 		const timeseriesLists: TimeseriesList[] = [];
 		for (const reference of listSelection.value) {
-			// Query URL
-			/* TODO: Should we determine whether it is a file vs. URL in a less-hacky way?
-			   (Examples include comparing against the raw schemas, or adding a discriminator
-			   to the schemas.)*/
-			const response = reference.source.startsWith("blob") ?
+			// Determine if we're dealing with a file or URL
+			const referenceProtocol = URL.parse(reference.source)?.protocol.slice(0, -1); // Remove trailing :, which is guaranteed to have been added
+			const response = referenceProtocol && fileSchema.def.protocol?.test(referenceProtocol) ?
+				// Depending on file type, query the relevant retrieval method
 				await NetworkUtils.queryUploadedFile(this.fileForm.files, "chronological-calculator-list-cache", reference.source) :
 				await NetworkUtils.queryURL(reference.source, "chronological-calculator-list-cache");
 			if (!response || !response.ok) continue;
@@ -346,37 +350,20 @@ export class ListSelector {
 				timeseriesLists[0].metadata.concat(otherList.metadata)
 			)];
 			// Merge default labels...
+			const defaultLabel = timeseriesListSchema.def.in.def.shape.defaultLabel.def.defaultValue;
 			if (
-				timeseriesLists[0].defaultLabel == timeseriesListSchema.def.in.def.shape.defaultLabel.def.defaultValue // This is an abomination...
-				&& otherList.defaultLabel != timeseriesListSchema.def.in.def.shape.defaultLabel.def.defaultValue
+				timeseriesLists[0].defaultLabel == defaultLabel
+				&& otherList.defaultLabel != defaultLabel
 			) {
 				timeseriesLists[0].defaultLabel = otherList.defaultLabel;
 			}
 			// Merge lastModified dates...
-			if (
-				!timeseriesLists[0].lastModified || (
-					timeseriesLists[0].lastModified instanceof Array && !timeseriesLists[0].lastModified.length
-				)
-			) {
-				timeseriesLists[0].lastModified = otherList.lastModified;
-			} else if (
-				!otherList.lastModified || (
-					otherList.lastModified instanceof Array && !otherList.lastModified.length
-				)
-			) {}
-			else if (timeseriesLists[0].lastModified instanceof Date) {
-				if (otherList.lastModified instanceof Date) {
-					timeseriesLists[0].lastModified = [timeseriesLists[0].lastModified, otherList.lastModified];
-				} else {
-					timeseriesLists[0].lastModified = [timeseriesLists[0].lastModified].concat(otherList.lastModified);
-				}
-			} else {
-				if (otherList.lastModified instanceof Date) {
-					timeseriesLists[0].lastModified.push(otherList.lastModified);
-				} else {
-					timeseriesLists[0].lastModified = timeseriesLists[0].lastModified.concat(otherList.lastModified);
-				}
-			}
+			timeseriesLists[0].lastModified =
+				!timeseriesLists[0].lastModified ? otherList.lastModified :
+				!otherList.lastModified ? timeseriesLists[0].lastModified :
+				RangeUtils.union(timeseriesLists[0].lastModified, otherList.lastModified);
+			// Merge the lastModifiedPossiblyUnknown statuses together...
+			timeseriesLists[0].lastModifiedPossiblyUnknown ||= otherList.lastModifiedPossiblyUnknown;
 		}
 		// console.log(timeseriesLists, timeseriesLists.length);
 		const timeseriesList = timeseriesLists[0];

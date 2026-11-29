@@ -10,7 +10,7 @@ const urlSchema = z.url({
   error: "Provided URL is invalid or non-HTTP/HTTPS."
 });
 
-const fileSchema = z.url({
+export const fileSchema = z.url({
   protocol: /^blob$/,
   normalize: true,
   error: "Provided file URI is invalid."
@@ -104,8 +104,9 @@ export const timeseriesListSchema = z.pipe(
 		lastModified: z._default(z.optional(z.nullable(
 			z.xor([
 				checkedDatetimeSchema,
-				// z.tuple([checkedDatetimeSchema, checkedDatetimeSchema])
-				z.array(checkedDatetimeSchema)
+				z.tuple([checkedDatetimeSchema, checkedDatetimeSchema]).check(z.refine(
+					([firstDate, lastDate]) => firstDate.valueOf() <= lastDate.valueOf()
+				))
 			]),
 		)), null)
 	}),
@@ -123,7 +124,14 @@ export const timeseriesListSchema = z.pipe(
 				(key) => !(key in entrySchema.shape)
 			)
 			// Then pass through a Set to remove duplicates
-		))]
+		))],
+		lastModifiedPossiblyUnknown: !data.lastModified || (
+			data.lastModified instanceof Date && !DateUtils.isValid(data.lastModified)
+		) || (
+			data.lastModified instanceof Array && data.lastModified.some(
+				(date) => !DateUtils.isValid(date)
+			)
+		)
 	}))
 );
 export type TimeseriesList = z.infer<typeof timeseriesListSchema>;

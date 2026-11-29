@@ -198,28 +198,32 @@ export class OutputWindow {
 		this.write(entryHTML, true);
 	}
 
-	setLastUpdated(dates: Date | null | (Date | null)[]): void {
+	setLastUpdated(dates: Date | [Date, Date] | null, uncertain: boolean = false): void {
 		const MILLISECONDS_PER_DAY = 86400000;
 		const currentDate = new Date();
-		let text: string;
-		if (dates == null) {
-			text = "It is unknown when this list was last updated.";
-		} else if (dates instanceof Date) {
-			const duration = Math.floor(DateUtils.millisecondsBetween(dates, currentDate)/MILLISECONDS_PER_DAY);
-			text = `This list was last updated ${duration} day${duration == 1 ? "" : "s"} ago.`;
-		} else {
-			const sortedDates = dates.filter(
-				(date) => date !== null
-			).toSorted();
-			if (!sortedDates.length) text = "It is unknown when this list was last updated.";
-			else {
-				const earliestDuration = Math.floor(DateUtils.millisecondsBetween(sortedDates[0], currentDate)/MILLISECONDS_PER_DAY);
-				const latestDuration = Math.floor(DateUtils.millisecondsBetween(sortedDates[sortedDates.length - 1], currentDate)/MILLISECONDS_PER_DAY);
-				text = latestDuration == earliestDuration ?
-					`Elements of this list were last updated ${latestDuration} day${latestDuration == 1 ? "" : "s"} ago.` :
-					`Elements of this list were last updated between ${latestDuration} and ${earliestDuration} days ago.`;
-			}
+		// Date is null
+		if (!dates) {
+			this.lastUpdatedText.innerText = "It is unknown when this list was last updated.";
+			return;
 		}
-		this.lastUpdatedText.innerText = text;
+		// Date is range
+		if (dates instanceof Array) {
+			const earliestDuration = Math.floor(DateUtils.millisecondsBetween(dates[0], currentDate)/MILLISECONDS_PER_DAY);
+			const latestDuration = Math.floor(DateUtils.millisecondsBetween(dates[1], currentDate)/MILLISECONDS_PER_DAY);
+			if (earliestDuration != latestDuration) {
+				// Date is range with two different days
+				this.lastUpdatedText.innerText = uncertain ?
+					`Elements of this list were last updated between ${latestDuration}, ${earliestDuration}, and an unknown number of days ago.` :
+					`Elements of this list were last updated between ${latestDuration} and ${earliestDuration} days ago.`;
+				return;
+			}
+			// (Fallthrough for range equivalent to same day)
+		}
+
+		// Date is one day, or a range equivalent to one day
+		const duration = Math.floor(DateUtils.millisecondsBetween(dates instanceof Array ? dates[0] : dates, currentDate)/MILLISECONDS_PER_DAY);
+		this.lastUpdatedText.innerText = uncertain ?
+			`This list was last updated between ${duration} and an unknown number of days ago.` :
+			`This list was last updated ${duration} day${duration == 1 ? "" : "s"} ago.`;
 	}
 }

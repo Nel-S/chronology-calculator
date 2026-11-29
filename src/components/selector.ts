@@ -55,7 +55,7 @@ export class Selector<T, E extends HTMLElement> {
 	add(
 		label: string,
 		value: T,
-		metadata: Record<string, string> | null = null
+		metadata: Record<string, any> | null = null
 	): Selector<T, E> {
 		// Add label+value to mapper
 		if (this.mapper[label]) throw new Error(`Attempted to add entry with duplicate key "${label}" to Selector object.`);
@@ -66,14 +66,16 @@ export class Selector<T, E extends HTMLElement> {
 			// If we are classifying the added label+value under an optgroup:
 			if (metadata && "optgroup" in metadata) {
 				// Select the optgroup if it already exists
-				appendedValue = this.element.querySelector<HTMLOptGroupElement>(`optgroup[label="${metadata.optgroup}"]`) ?? (
-					// If it doesn't exist, create a new one
-					appendedValue = document.createElement("optgroup"),
-					appendedValue.label = metadata.optgroup,
-					appendedValue
-				)
+				appendedValue = metadata.optgroup instanceof HTMLOptGroupElement ?
+					metadata.optgroup :
+					this.element.querySelector<HTMLOptGroupElement>(`optgroup[label="${metadata.optgroup}"]`) ?? (
+						// If it doesn't exist, create a new one
+						appendedValue = document.createElement("optgroup"),
+						appendedValue.label = metadata.optgroup,
+						appendedValue
+					);
 				// Add the option to the optgroup
-				appendedValue.appendChild(new Option(label));
+				appendedValue.appendChild(new Option(label, label));
 			} else {
 				// Otherwise create the option directly
 				appendedValue = new Option(label);

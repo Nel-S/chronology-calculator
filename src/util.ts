@@ -155,8 +155,6 @@ export class NetworkUtils {
 		)) {
 			// Check if it's from GitHub
 			// TODO: Expand to GitLab? Other sites? More generally?
-			/* TODO, FIX BEFORE RELEASE: If null, eventual last updated text omits the date entirely
-			   instead of indicating uncertainty. Investigate.*/
 			const lastCommitDatetime = await NetworkUtils.getGithubLastCommit(url);
 			// Headers are immutable, so we need to construct a brand-new Response object
 			if (lastCommitDatetime) fetchResponse = new Response(fetchResponse.body, {
@@ -261,6 +259,28 @@ export class NetworkUtils {
 		}
 		// Follow the path that the API *should* provide, or return null if failed
 		return responseJSON[0]?.commit?.committer?.date ?? null;
+	}
+}
+
+export class RangeUtils {
+	static union<T>(first: T | [T, T], second: T | [T, T]): T | [T, T] {
+		if (first instanceof Array) {
+			if (second instanceof Array) return [
+				first[0] < second[0] ? first[0] : second[0],
+				first[1] > second[1] ? first[1] : second[1]
+			];
+			return [
+				first[0] < second ? first[0] : second,
+				first[1] > second ? first[1] : second
+			];
+		}
+		if (second instanceof Array) return [
+			first < second[0] ? first : second[0],
+			first > second[1] ? first : second[1]
+		];
+		return first < second ? [first, second] :
+			second < first ? [second, first] :
+			first;
 	}
 }
 
