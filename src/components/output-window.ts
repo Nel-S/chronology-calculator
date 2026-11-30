@@ -1,7 +1,11 @@
 import {type Entry, type Linkable, type TimeseriesList} from "../lists";
 import {DateUtils, ElementUtils, StringUtils} from "../util";
+import {datetimes} from "./datetime-with-memory-pair";
+import {listSelector} from "./list-selector";
+import {modeOrder} from "./mode-order-selector";
+import {modeRange} from "./mode-range-selector";
 
-export class OutputWindow {
+class OutputWindow {
 	window: HTMLDivElement;
 	lastUpdatedText: HTMLParagraphElement;
 	citationCache: Record<string, number>;
@@ -92,17 +96,15 @@ export class OutputWindow {
 		};
 		// The current state of the application.
 		const currentConfigurationData = {
-			/* TODO: These should be replaced with references to the corresponding components, especially
-			   because the mapped list external reference, etc. should also be displayed as well. */
-			"Mode Order": ElementUtils.getElementOrNull<HTMLSelectElement>("#mode-form-order")?.selectedOptions[0]?.value ?? "[Unknown]",
-			"Mode Range": ElementUtils.getElementOrNull<HTMLSelectElement>("#mode-form-range")?.selectedOptions[0]?.value ?? "[Unknown]",
-			"Split by Metadata": ElementUtils.getElementOrNull<HTMLInputElement>("#mode-form-split-by-metadata")?.checked ?? "[Unknown]",
-			"List": ElementUtils.getElementOrNull<HTMLSelectElement>("#list-form")?.selectedOptions[0]?.value ?? "[Unknown]",
-			"Start Datetime": ElementUtils.getElementOrNull<HTMLInputElement>("#datetime-start-form")?.value ?? "[Unknown]",
-			"Start UTC Offset": ElementUtils.getElementOrNull<HTMLInputElement>("#utc-offset-start-form")?.value ?? "[Unknown]",
-			"End Datetime": ElementUtils.getElementOrNull<HTMLInputElement>("#datetime-end-form")?.value ?? "[Unknown]",
-			"End UTC Offset": ElementUtils.getElementOrNull<HTMLInputElement>("#utc-offset-end-form")?.value ?? "[Unknown]",
-			"Exclusive Datetimes": ElementUtils.getElementOrNull<HTMLInputElement>("#date-exclusive-bound-form")?.checked ?? "[Unknown]",
+			"Mode Order": JSON.stringify(modeOrder.orderSelector.selection),
+			"Mode Range": JSON.stringify(modeRange.rangeSelector.selection),
+			"Split by Metadata": modeOrder.typeSelector.checked,
+			"List": JSON.stringify(listSelector.listSelector.selection),
+			"Start Datetime": datetimes.startDatetime.dateElement.value,
+			"Start UTC Offset": JSON.stringify(datetimes.startDatetime.utcOffsetElement.selection),
+			"End Datetime": datetimes.endDatetime.dateElement.value,
+			"End UTC Offset": JSON.stringify(datetimes.endDatetime.utcOffsetElement.selection),
+			"Exclusive Datetimes": datetimes.exclusiveDatetimes.checked,
 		};
 		/* TODO: Truncate main error message to ~50 characters, so it doesn't push the request for a GitHub
 		   issue off the edge of the screen.*/
@@ -227,3 +229,8 @@ export class OutputWindow {
 			`This list was last updated ${duration} day${duration == 1 ? "" : "s"} ago.`;
 	}
 }
+
+export const outputWindow = new OutputWindow(
+	"#output-container",
+	"#list-last-updated"
+);

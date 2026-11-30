@@ -1,5 +1,6 @@
 import {type Entry, type TimeseriesList} from "../lists.js";
 import {ElementUtils} from "../util.js";
+import {listSelector} from "./list-selector.js";
 import {Selector} from "./selector.js";
 
 const DEFAULT_ORDERS: Record<string, (list: TimeseriesList, indices: [number, number][], metadata: boolean) => Record<string, Entry[]> | Entry[]> = {
@@ -75,7 +76,7 @@ function getEntries(list: TimeseriesList, indices: [number, number][], predicate
 	));
 }
 
-export class ModeOrderSelector {
+class ModeOrderSelector {
 	orderSelector: Selector<
 		(list: TimeseriesList, indices: [number, number][], metadata: boolean) => Record<string, Entry[]> | Entry[],
 		HTMLSelectElement
@@ -94,17 +95,18 @@ export class ModeOrderSelector {
 		ElementUtils.hideElement(this.typeSelector);
 
 		// Update buttons' responsivities depending on list selection
-		window.addEventListener("list-change", (e) => {
-			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
-			const listSelection = e.detail?.selection ?? "";
-			if (listSelection == "From URL" || listSelection == "From File Upload") {
-				ElementUtils.hideElement(this.typeSelector);
-				ElementUtils.hideElement(this.orderSelector.element);
-			} else {
-				ElementUtils.showElement(this.typeSelector);
-				ElementUtils.showElement(this.orderSelector.element);
-			}
-		});
+		window.addEventListener("list-change", () => this.#updateVisibility());
+	}
+
+	#updateVisibility(): void {
+		const listSelection = listSelector.listSelector.selection.value;
+		if (!listSelection || !listSelection.length) {
+			ElementUtils.hideElement(this.typeSelector);
+			ElementUtils.hideElement(this.orderSelector.element);
+		} else {
+			ElementUtils.showElement(this.typeSelector);
+			ElementUtils.showElement(this.orderSelector.element);
+		}
 	}
 
 	evaluate(list: TimeseriesList, indices: [number, number][]): Record<string, Entry[]> | Entry[] {
@@ -114,3 +116,8 @@ export class ModeOrderSelector {
 		return currentFunction(list, indices, type);
 	}
 }
+
+export const modeOrder = new ModeOrderSelector(
+	"#mode-form-order",
+	"#mode-form-split-by-metadata"
+);

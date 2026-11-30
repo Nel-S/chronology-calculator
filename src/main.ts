@@ -1,32 +1,9 @@
 import "./assets/style.css";
-import {DatetimeWithMemoryPair} from "./components/datetime-with-memory-pair.js";
-import {ListSelector} from "./components/list-selector.js";
-import {ModeOrderSelector} from "./components/mode-order-selector.js";
-import {ModeRangeSelector} from "./components/mode-range-selector.js";
-import {OutputWindow} from "./components/output-window.js";
-import {type TimeseriesList} from "./lists.js";
-
-const modeOrder = new ModeOrderSelector(
-	"#mode-form-order",
-	"#mode-form-split-by-metadata"
-);
-const modeRange = new ModeRangeSelector(
-	"#mode-form-range"
-);
-const listSelector = new ListSelector(
-	"#list-form",
-	"#list-form-url",
-	"#list-form-file-upload"
-);
-const datetimes = new DatetimeWithMemoryPair(
-	"#datetime-start-form", "#utc-offset-start-form",
-	"#datetime-end-form", "#utc-offset-end-form",
-	"#date-exclusive-bound-form"
-);
-const outputWindow = new OutputWindow(
-	"#output-container",
-	"#list-last-updated"
-);
+import {datetimes} from "./components/datetime-with-memory-pair.js";
+import {listSelector} from "./components/list-selector.js";
+import {modeOrder} from "./components/mode-order-selector.js";
+import {modeRange} from "./components/mode-range-selector.js";
+import {outputWindow} from "./components/output-window.js";
 
 async function initialize(): Promise<void> {
 	// Reset list cache.
@@ -52,8 +29,8 @@ async function initialize(): Promise<void> {
 async function onListSelectorChange(): Promise<void> {
 	/* Check if a Custom option was selected (in which case input elements' visibilities need
 	   to be updated, but otherwise a recalculation doesn't need to be performed). */
-	const selection = listSelector.listSelector.selection.label;
-	if (selection == "From URL" || selection == "From File Upload") return;
+	const selection = listSelector.listSelector.selection.value;
+	if (!selection || !selection.length) return;
 	// Otherwise, perform a recalculation.
 	await onNewList();
 }
@@ -66,21 +43,8 @@ async function onNewList(): Promise<void> {
 	}
 
 	outputWindow.write(`[Calculating...]`);
-	updateDatetimeResolution(list);
 	outputWindow.setLastUpdated(list.lastModified, list.lastModifiedPossiblyUnknown);
 	await recalculate();
-}
-
-// Update the datetime resolution to match the current list.
-function updateDatetimeResolution(list: TimeseriesList): boolean {
-	if (list && list.highResolution) {
-		datetimes.startDatetime.toHighResolution();
-		datetimes.endDatetime.toHighResolution();
-		return true;
-	}
-	datetimes.startDatetime.toLowResolution();
-	datetimes.endDatetime.toLowResolution();
-	return false;
 }
 
 async function recalculate(): Promise<void> {

@@ -150,7 +150,7 @@ function renameKeysRecursive(obj: any, keyPath: string[], replacement: string) {
 	}
 }
 
-export class ListSelector {
+class ListSelector {
 	listSelector: Selector<ExternalList[], HTMLSelectElement>;
 	listCache: Record<string, TimeseriesList>;
 	urlForm: HTMLInputElement;
@@ -274,8 +274,7 @@ export class ListSelector {
 		if (!listSelection.label) return null;
 
 		// If current selected option is cached, use cached value
-		const cachedValue = this.listCache[listSelection.label];
-		if (cachedValue !== undefined) return cachedValue;
+		if (listSelection.label in this.listCache) return this.listCache[listSelection.label];
 
 		// Otherwise resolve each external reference in the list
 		if (!listSelection.value?.length) return null;
@@ -370,6 +369,15 @@ export class ListSelector {
 
 		// Cache and return
 		this.listCache[listSelection.label] = timeseriesList;
+		this.listSelector.element.dispatchEvent(new CustomEvent("list-resolution", {
+			bubbles: true
+		}));
 		return timeseriesList;
 	}
 }
+
+export const listSelector = new ListSelector(
+	"#list-form",
+	"#list-form-url",
+	"#list-form-file-upload"
+);

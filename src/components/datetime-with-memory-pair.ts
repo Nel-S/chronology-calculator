@@ -1,13 +1,12 @@
 import {ElementUtils} from "../util.js";
 import {DatetimeWithMemory} from "./datetime-with-memory.js";
+import {listSelector} from "./list-selector.js";
+import {modeRange} from "./mode-range-selector.js";
 
-export class DatetimeWithMemoryPair {
+class DatetimeWithMemoryPair {
 	startDatetime: DatetimeWithMemory;
 	endDatetime: DatetimeWithMemory;
 	exclusiveDatetimes: HTMLInputElement;
-
-	lastSeenList: string;
-	lastSeenModeRange: string;
 
 	constructor(
 		startDatetimeID: string, startUTCOffsetID: string,
@@ -17,7 +16,6 @@ export class DatetimeWithMemoryPair {
 		this.startDatetime = new DatetimeWithMemory(startDatetimeID, startUTCOffsetID);
 		this.endDatetime = new DatetimeWithMemory(endDatetimeID, endUTCOffsetID);
 		this.exclusiveDatetimes = ElementUtils.getElementOrThrow<HTMLInputElement>(exclusiveDatetimesID);
-		this.lastSeenModeRange = this.lastSeenList = "";
 		
 		this.startDatetime.hide();
 		this.endDatetime.hide();
@@ -25,86 +23,56 @@ export class DatetimeWithMemoryPair {
 		ElementUtils.hideElement(this.exclusiveDatetimes);
 
 		// Event listeners for datememories
-		window.addEventListener("list-change", (e) => {
-			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
-			this.lastSeenList = e.detail?.selection ?? "";
-			this.updateConfigurations();
-		});
-		window.addEventListener("mode-range-change", (e) => {
-			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
-			this.lastSeenModeRange = e.detail?.selection ?? "";
-			this.updateConfigurations();
-		});
+		window.addEventListener("list-change", () => {this.#updateVisibility(); this.#updateResolution()});
+		window.addEventListener("list-resolution", () => this.#updateResolution());
+		window.addEventListener("mode-range-change", () => this.#updateVisibility());
 	}
 
-	updateConfigurations() {
-		// if (this.lastSeenList /* TODO: and list is of high resolution... */) {
-		// 	this.startDatetime.toHighResolution();
-		// 	this.endDatetime.toHighResolution();
-		// } else {
-		// 	this.startDatetime.toLowResolution();
-		// 	this.endDatetime.toLowResolution();
-		// }
-		if (this.lastSeenList == "From URL" || this.lastSeenList == "From File Upload") {
+	#updateVisibility(): void {
+		const listSelection = listSelector.listSelector.selection;
+		if (!listSelection.value || !listSelection.value.length) {
 			this.startDatetime.hide();
 			this.endDatetime.hide();
 			ElementUtils.hideElement(this.exclusiveDatetimes);
 			return;
 		}
 		ElementUtils.showElement(this.exclusiveDatetimes);
-		if (this.lastSeenModeRange.endsWith("Start Date")) {
-			this.startDatetime.show();
-			this.endDatetime.hide();
-			return;
+		const rangeSelection = modeRange.rangeSelector.selection.label;
+		if (rangeSelection) {
+			if (rangeSelection.endsWith("Start Date")) {
+				this.startDatetime.show();
+				this.endDatetime.hide();
+			} else if (rangeSelection.endsWith("End Date")) {
+				this.startDatetime.hide();
+				this.endDatetime.show();
+				return;
+			} else {
+				this.startDatetime.show();
+				this.endDatetime.show();
+			}
 		}
-		if (this.lastSeenModeRange.endsWith("End Date")) {
-			this.startDatetime.hide();
-			this.endDatetime.show();
-			return;
+	}
+
+	#updateResolution(): void {
+		const listSelection = listSelector.listSelector.selection.label;
+		if (listSelection && listSelection in listSelector.listCache) {
+			if (listSelector.listCache[listSelection].highResolution) {
+				this.startDatetime.toHighResolution();
+				this.endDatetime.toHighResolution();
+			} else {
+				this.startDatetime.toLowResolution();
+				this.endDatetime.toLowResolution();
+			}
 		}
-		this.startDatetime.show();
-		this.endDatetime.show();
 	}
 
 	query(): [{lower: Date, upper: Date}, boolean] | null {
-
-		// let startSamplingMode: "start" | "end" | null = null;
-		// let endSamplingMode: "start" | "end" | null = null;
-		// switch (this.lastSeenModeRange) {
-		// 	case "Before Start Date":
-		// 		if (this.exclusiveDatetimes.checked) startSamplingMode = "start";
-		// 		else startSamplingMode = "end";
-		// 		break;
-		// 	case "After Start Date":
-		// 		if (this.exclusiveDatetimes.checked) startSamplingMode = "end";
-		// 		else startSamplingMode = "start";
-		// 		break;
-		// 	case "Before End Date":
-		// 		if (this.exclusiveDatetimes.checked) endSamplingMode = "start";
-		// 		else endSamplingMode = "end";
-		// 		break;
-		// 	case "After End Date":
-		// 		if (this.exclusiveDatetimes.checked) endSamplingMode = "end";
-		// 		else endSamplingMode = "start";
-		// 		break;
-		// 	case "Between Dates":
-		// 		if (this.exclusiveDatetimes.checked) startSamplingMode = "end";
-		// 		else startSamplingMode = "start";
-		// 		if (this.exclusiveDatetimes.checked) endSamplingMode = "start";
-		// 		else endSamplingMode = "end";
-		// 		break;
-		// 	case "Not Between Dates":
-		// 		if (this.exclusiveDatetimes.checked) startSamplingMode = "start";
-		// 		else startSamplingMode = "end";
-		// 		if (this.exclusiveDatetimes.checked) endSamplingMode = "end";
-		// 		else endSamplingMode = "start";
-		// 		break;
-		// }
+		const rangeSelection = modeRange.rangeSelector.selection.label ?? "";
 		const startSamplingMode = this.exclusiveDatetimes.checked === (
-			["Before Start Date", "Not Between Dates"].includes(this.lastSeenModeRange)
+			["Before Start Date", "Not Between Dates"].includes(rangeSelection)
 		) ? "start" : "end";
 		const endSamplingMode = this.exclusiveDatetimes.checked === (
-			["Before End Date", "Between Dates"].includes(this.lastSeenModeRange)
+			["Before End Date", "Between Dates"].includes(rangeSelection)
 		) ? "start" : "end";
 
 		const startDate = this.startDatetime.read(startSamplingMode);
@@ -115,3 +83,9 @@ export class DatetimeWithMemoryPair {
 		return [{lower: startDate, upper: endDate}, this.exclusiveDatetimes.checked];
 	}
 }
+
+export const datetimes = new DatetimeWithMemoryPair(
+	"#datetime-start-form", "#utc-offset-start-form",
+	"#datetime-end-form", "#utc-offset-end-form",
+	"#date-exclusive-bound-form"
+);

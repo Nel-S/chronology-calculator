@@ -1,5 +1,6 @@
 import {type TimeseriesList} from "../lists.js";
 import {ElementUtils} from "../util.js";
+import {listSelector} from "./list-selector.js";
 import {Selector} from "./selector.js";
 
 const DEFAULT_RANGES: Record<string, (list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][]> = {
@@ -113,7 +114,7 @@ function minEntryAfterDateIndex(
 	return earliestIndex;
 }
 
-export class ModeRangeSelector {
+class ModeRangeSelector {
 	rangeSelector: Selector<
 		(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][],
 		HTMLSelectElement
@@ -130,24 +131,21 @@ export class ModeRangeSelector {
 		// Custom event notifier when new range is selected
 		this.rangeSelector.element.addEventListener("input",
 			() => this.rangeSelector.element.dispatchEvent(new CustomEvent("mode-range-change", {
-				bubbles: true,
-				detail: {
-					selection: this.rangeSelector.selection.label
-				}
+				bubbles: true
 			}))
 		);
 
 		// Update buttons' responsivities depending on list selection
-		window.addEventListener("list-change", (e) => {
-			if (!(e instanceof CustomEvent)) throw new Error("Custom event listener did not receive a CustomEvent.");
-			const listSelection = e.detail?.selection ?? "";
-			if (listSelection == "From URL" || listSelection == "From File Upload") {
-				ElementUtils.hideElement(this.rangeSelector.element);
-			} else {
-				ElementUtils.showElement(this.rangeSelector.element);
-				this.rangeSelector.element.dispatchEvent(new Event("input"));
-			}
-		});
+		window.addEventListener("list-change", () => this.updateVisibility());
+	}
+
+	updateVisibility(): void {
+		const listSelection = listSelector.listSelector.selection;
+		if (!listSelection.value || !listSelection.value.length) {
+			ElementUtils.hideElement(this.rangeSelector.element);
+		} else {
+			ElementUtils.showElement(this.rangeSelector.element);
+		}
 	}
 
 	evaluate(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean = false): [number, number][] {
@@ -156,3 +154,7 @@ export class ModeRangeSelector {
 		return currentFunction(list, dates, exclusive);
 	}
 }
+
+export const modeRange = new ModeRangeSelector(
+	"#mode-form-range"
+);
