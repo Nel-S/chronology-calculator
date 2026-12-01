@@ -1,16 +1,15 @@
 export class DateUtils {
 	static getUTCDatetimeOrNull(element: string | HTMLInputElement): Date | null {
-		// Element.valueAsDate does not work because it is often set to null
-		// even when Element.value is already a valid date.
+		/* Element.valueAsDate does not work because it is often set to null
+		   even when Element.value is already a valid date.*/
 		const stringDatetime = element instanceof HTMLElement ? element.value : element;
 		const datetime = new Date(
 			/* If the datetime ends with a Z (UTC indicator in ISO) or contains a + (assumed to
-			   be for a timezone indicator), keep the string unchanged.
-			*/
+			   be for a timezone indicator), keep the string unchanged.*/
 			stringDatetime.toLowerCase().endsWith("z") || stringDatetime.toLowerCase().endsWith("utc") || stringDatetime.includes("+", 1) ? stringDatetime :
-			/* If the starts of the datetime resembles the ISO specification, append a Z */
+			// If the starts of the datetime resembles the ISO specification, append a Z
 			stringDatetime.match(/^\d+-\d+/) ? stringDatetime + "Z" :
-			/* Otherwise append UTC */
+			// Otherwise append UTC
 			stringDatetime + " UTC"
 		);
 		return DateUtils.isValid(datetime) ? datetime : null;

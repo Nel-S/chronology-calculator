@@ -1,7 +1,7 @@
 import {ElementUtils} from "../util.js"
 
 export class Selector<T, E extends HTMLElement> {
-	element: E;
+	readonly element: E;
 	mapper: Record<string, T>;
 
 	constructor(elementID: string, mapper: Record<string, T> | null = null) {

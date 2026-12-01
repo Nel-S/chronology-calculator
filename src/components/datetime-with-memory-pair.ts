@@ -4,9 +4,9 @@ import {listSelector} from "./list-selector.js";
 import {modeRange} from "./mode-range-selector.js";
 
 class DatetimeWithMemoryPair {
-	startDatetime: DatetimeWithMemory;
-	endDatetime: DatetimeWithMemory;
-	exclusiveDatetimes: HTMLInputElement;
+	readonly startDatetime: DatetimeWithMemory;
+	readonly endDatetime: DatetimeWithMemory;
+	readonly exclusiveDatetimes: HTMLInputElement;
 
 	constructor(
 		startDatetimeID: string, startUTCOffsetID: string,
@@ -30,14 +30,14 @@ class DatetimeWithMemoryPair {
 
 	#updateVisibility(): void {
 		const listSelection = listSelector.listSelector.selection;
-		if (!listSelection.value || !listSelection.value.length) {
+		const rangeSelection = modeRange.rangeSelector.selection.label;
+		if (!listSelection.value || !listSelection.value.length || rangeSelection == "Over All Time") {
 			this.startDatetime.hide();
 			this.endDatetime.hide();
 			ElementUtils.hideElement(this.exclusiveDatetimes);
 			return;
 		}
 		ElementUtils.showElement(this.exclusiveDatetimes);
-		const rangeSelection = modeRange.rangeSelector.selection.label;
 		if (rangeSelection) {
 			if (rangeSelection.endsWith("Start Date")) {
 				this.startDatetime.show();

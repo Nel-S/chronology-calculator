@@ -5,9 +5,14 @@ import {listSelector} from "./list-selector";
 import {modeOrder} from "./mode-order-selector";
 import {modeRange} from "./mode-range-selector";
 
+function printLinkable<T extends Linkable>(linkable: T): string {
+	if (!linkable.url) return linkable.name;
+	return `<a href="${linkable.url}" title="${linkable.url}">${linkable.name ? linkable.name : linkable.url}</a>`;
+}
+
 class OutputWindow {
-	window: HTMLDivElement;
-	lastUpdatedText: HTMLParagraphElement;
+	readonly window: HTMLDivElement;
+	readonly lastUpdatedText: HTMLParagraphElement;
 	citationCache: Record<string, number>;
 
 	constructor(windowID: string, lastUpdatedID: string) {
@@ -50,25 +55,28 @@ class OutputWindow {
 		}
 	}
 
-	static #printLinkable<T extends Linkable>(linkable: T): string {
-		if (!linkable.url) return linkable.name;
-		return `<a href="${linkable.url}" title="${linkable.url}">${linkable.name ? linkable.name : linkable.url}</a>`;
-	}
-
 	#toCitations(sources: string[]): string {
-		let citations = "";
-		for (const source of sources) {
-			let cachedCitation = this.citationCache[source];
-			if (cachedCitation === undefined) {
-				cachedCitation = Object.keys(this.citationCache).length + 1
-				this.citationCache[source] = cachedCitation;
+		let citationText = "";
+		/* Generate mapping of sources to citation numbers, adding it to the citation cache if not already
+		   present */
+		sources.map(
+			(source): [string, number] => {
+				if (!(source in this.citationCache)) {
+					this.citationCache[source] = Object.keys(this.citationCache).length + 1;
+				}
+				return [source, this.citationCache[source]];
 			}
-			citations += `<sup>${OutputWindow.#printLinkable({
-				name: `[${cachedCitation}]`,
+		// Sort citation numbers
+		).sort(
+			(a, b) => a[1] - b[1]
+		// ...and add each to the citation text.
+		).forEach(
+			([source, citation]) => citationText += `<sup>${printLinkable({
+				name: `[${citation}]`,
 				url: source
-			})}</sup>`;
-		}
-		return citations;
+			})}</sup>`
+		);
+		return citationText;
 	}
 
 	logError(error: ErrorEvent | PromiseRejectionEvent): void {
@@ -113,7 +121,7 @@ class OutputWindow {
 				<p class="list-name">An unhandled error occurred:<br>
 					"${errorData["Message"]}"<br>
 					<br>
-					Please report this as a ${OutputWindow.#printLinkable(
+					Please report this as a ${printLinkable(
 						{name: "GitHub Issue", url: "https://github.com/Nel-S/chronology-calculator/issues"}
 					)}!
 				</p>
@@ -160,10 +168,10 @@ class OutputWindow {
 		if (entriesOrMetadataLists instanceof Array) {
 			let entryHTML = `<p class="label">${entriesOrMetadataLists.length} entr${entriesOrMetadataLists.length == 1 ? "y" : "ies"}:</p>`
 			for (const entryOrMetadataList of entriesOrMetadataLists) {
-				let nameText = OutputWindow.#printLinkable(entryOrMetadataList) + this.#toCitations(entryOrMetadataList.sources);
+				let nameText = printLinkable(entryOrMetadataList) + this.#toCitations(entryOrMetadataList.sources);
 				let subtext = `~ ${originalList.highResolution ? DateUtils.extractDateAndTime(entryOrMetadataList.timestamp, true) + " UTC" : DateUtils.extractDate(entryOrMetadataList.timestamp)}`;
 				const currentEntryMetadata = Object.keys(entryOrMetadataList).filter(
-					(key) => originalList.metadata.includes(key)
+					(key) => originalList.metadata.includes(key) && entryOrMetadataList[key]
 				);
 				for (const metadata of (currentEntryMetadata.length ? currentEntryMetadata : [originalList.defaultLabel])) {
 					subtext += `, ${metadata}`;
@@ -185,7 +193,7 @@ class OutputWindow {
 				entryHTML += `<div class="stack-vertically should-fade-in">
 					<p class="label">${StringUtils.capitalize(currentMetadata)} (${entryList.length} entr${entryList.length == 1 ? "y" : "ies"}):</p>`
 					for (const entry of entryList) {
-						const nameText = OutputWindow.#printLinkable(entry) + this.#toCitations(entry.sources);
+						const nameText = printLinkable(entry) + this.#toCitations(entry.sources);
 						const subtext = `~ ${originalList.highResolution ? DateUtils.extractDateAndTime(entry.timestamp, true) + " UTC" : DateUtils.extractDate(entry.timestamp)}`;
 						entryHTML += `
 					<div class="stack-vertically">

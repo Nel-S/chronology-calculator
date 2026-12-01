@@ -3,17 +3,17 @@ import {DateUtils} from "./util";
 
 // Recommended URL parameters from Zod's documentation
 const urlSchema = z.url({
-  protocol: /^https?$/,
-  // TODO: We may want to consider defining a whitelist
-  hostname: z.regexes.domain,
-  normalize: true,
-  error: "Provided URL is invalid or non-HTTP/HTTPS."
+	protocol: /^https?$/,
+	// TODO: We may want to consider defining a whitelist
+	hostname: z.regexes.domain,
+	normalize: true,
+	error: "Provided URL is invalid or non-HTTP/HTTPS."
 });
 
 export const fileSchema = z.url({
-  protocol: /^blob$/,
-  normalize: true,
-  error: "Provided file URI is invalid."
+	protocol: /^blob$/,
+	normalize: true,
+	error: "Provided file URI is invalid."
 });
 
 const checkedDatetimeSchema = z.pipe(
@@ -105,7 +105,7 @@ export const timeseriesListSchema = z.pipe(
 			z.xor([
 				checkedDatetimeSchema,
 				z.tuple([checkedDatetimeSchema, checkedDatetimeSchema]).check(z.refine(
-					([firstDate, lastDate]) => firstDate.valueOf() <= lastDate.valueOf()
+					([firstDate, lastDate]) => firstDate.valueOf() < lastDate.valueOf()
 				))
 			]),
 		)), null)

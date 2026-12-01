@@ -2,11 +2,13 @@
 
 **[(Visit the webpage here)](https://nel-s.github.io/chronology-calculator)**
 
-Given a list of timestamped entries, this website finds the latest entries that satisfy a piece of metadata as of a particular date. For example:
-- with a list of software release dates, it can find the latest full version and latest pre-release version on a particular date.
-- with a list of political office-holders, it can find the latest members of each political party that held that position as of a particular date.
+Given a list of timestamped entries (optionally with [categorical](https://en.wikipedia.org/wiki/Categorical_variable) metadata), this website can answer basic time-related questions about the entries. Examples include
+- the number of entries with particular metadata across all time,
+- the median entries over a particular date range, and
+- the latest entry on a particular date,
+alongside others.
 
-There are a few preset lists bundled with the page, as well as the option to upload your own locally, either as a JSON file or via a URL. Both chronologically-ascending and chronologically-descending lists are supported, as are lists with dates/times in different (interpretable) formats or in different timezones.
+A few preset lists are bundled with the page, as well as the option to upload your own locally, either as a JSON file or via a URL. Both chronologically-ascending and chronologically-descending lists are supported, as are lists with dates/times in different (interpretable) formats or in different timezones.
 
 ## Schemas
 ### Entries
@@ -47,7 +49,7 @@ Timeseries lists must be in JSON with the following keys:
 
 The following keys are meanwhile optional:
 - `defaultLabel` (`string`): If provided, the default label used for displaying entries without any metadata.
-- `lastModified` (`datetime-representing string`): If provided, the last date/time the list was updated. (Some URLs or provided files will try to infer this automatically.)
+- `lastModified` (`datetime-representing string` or `tuple with two datetime-representing strings`): If provided, the last date/time the list was updated, or the range of dates between which it was updated. (Some URLs or provided files will try to infer this automatically.)
 
 Minimal example:
 ```json

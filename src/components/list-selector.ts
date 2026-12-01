@@ -151,10 +151,10 @@ function renameKeysRecursive(obj: any, keyPath: string[], replacement: string) {
 }
 
 class ListSelector {
-	listSelector: Selector<ExternalList[], HTMLSelectElement>;
+	readonly listSelector: Selector<ExternalList[], HTMLSelectElement>;
+	readonly urlForm: HTMLInputElement;
+	readonly fileForm: HTMLInputElement;
 	listCache: Record<string, TimeseriesList>;
-	urlForm: HTMLInputElement;
-	fileForm: HTMLInputElement;
 	uploadedURLsCount: number;
 	uploadedFilesCount: number;
 
@@ -254,6 +254,12 @@ class ListSelector {
 			return false;
 		}
 
+		/* TODO: References are still saved to the selection list even when their targets aren't valid
+		   lists.
+		   More broadly, one way to resolve this could involve replacing externalSchemas with
+		   timeseriesListSchemas immediately upon resolution (which would also alleviate the need for
+		   the list cache). Perhaps URL matching could still be handled by adding an "origin" property
+		   to the timeseries list schema. */
 		// Attempt to get the upcoming list element's label and optgroup
 		const newLabel = isFileUpload ?
 			`Custom File #${++this.uploadedFilesCount}` :
@@ -333,7 +339,6 @@ class ListSelector {
 				entry.sources.push(reference.source);
 			}
 			timeseriesLists.push(parsedResponse);
-			
 		}
 
 		// Merge the timeseries lists together.
@@ -349,10 +354,10 @@ class ListSelector {
 				timeseriesLists[0].metadata.concat(otherList.metadata)
 			)];
 			// Merge default labels...
-			const defaultLabel = timeseriesListSchema.def.in.def.shape.defaultLabel.def.defaultValue;
+			const defaultLabelDefault = timeseriesListSchema.def.in.def.shape.defaultLabel.def.defaultValue;
 			if (
-				timeseriesLists[0].defaultLabel == defaultLabel
-				&& otherList.defaultLabel != defaultLabel
+				timeseriesLists[0].defaultLabel == defaultLabelDefault
+				&& otherList.defaultLabel != defaultLabelDefault
 			) {
 				timeseriesLists[0].defaultLabel = otherList.defaultLabel;
 			}

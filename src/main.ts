@@ -54,12 +54,14 @@ async function recalculate(): Promise<void> {
 		return;
 	}
 	const datetimesValue = datetimes.query();
+	/* TODO: Don't throw an error message if the invalid date isn't even needed by the currently-selected
+	   mode range. */
 	if (!datetimesValue) {
 		outputWindow.write("[Invalid date(s)]");
 		return;
 	}
 	
-	// console.log(`Dates:`, dates);
+	// console.log(`Dates:`, datetimesValue);
 	const entryIndexRanges = modeRange.evaluate(list, ...datetimesValue);
 	// console.log(`Entry index ranges:`, entryIndexRanges);
 	const entriesOrMetadata = modeOrder.evaluate(list, entryIndexRanges);

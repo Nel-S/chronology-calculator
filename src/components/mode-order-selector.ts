@@ -23,7 +23,7 @@ const DEFAULT_ORDERS: Record<string, (list: TimeseriesList, indices: [number, nu
 			(entries) => {
 				if (!entries.length) return [];
 				const oddNumberOfEntries = entries.length & 1;
-				const median = Math.floor(entries.length/2.);
+				const median = Math.floor((entries.length - 1)/2.);
 				return oddNumberOfEntries ?
 					[entries[median]] :
 					[entries[median], entries[median+1]];
@@ -50,7 +50,7 @@ function getMetadata(list: TimeseriesList, indices: [number, number][], predicat
 	defaultLabelEntry[list.defaultLabel] = predicate(indices.flatMap(
 		(indexPair) => list.entries.slice(indexPair[0], indexPair[1]+1).filter(
 			(entry) => !Object.keys(entry).filter(
-				(key) => list.metadata.includes(key)
+				(key) => list.metadata.includes(key) && entry[key]
 			).length
 		)
 	));
@@ -62,7 +62,7 @@ function getMetadata(list: TimeseriesList, indices: [number, number][], predicat
 			list.metadata.map(
 				(datum) => [datum, predicate(indices.flatMap(
 					(indexPair) => list.entries.slice(indexPair[0], indexPair[1]+1).filter(
-						(entry) => datum in entry
+						(entry) => datum in entry && entry[datum]
 					)
 				))]
 			)
@@ -77,11 +77,11 @@ function getEntries(list: TimeseriesList, indices: [number, number][], predicate
 }
 
 class ModeOrderSelector {
-	orderSelector: Selector<
+	readonly orderSelector: Selector<
 		(list: TimeseriesList, indices: [number, number][], metadata: boolean) => Record<string, Entry[]> | Entry[],
 		HTMLSelectElement
 	>;
-	typeSelector: HTMLInputElement;
+	readonly typeSelector: HTMLInputElement;
 
 	constructor(ordersElementID: string, typeElementID: string) {
 		this.orderSelector = new Selector(ordersElementID, DEFAULT_ORDERS);

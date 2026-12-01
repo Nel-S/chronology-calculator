@@ -43,9 +43,8 @@ const VALID_TIMEZONES: Record<string, number> = {
 };
 
 export class DatetimeWithMemory {
-	dateElement: HTMLInputElement;
-	utcOffsetElement: Selector<number, HTMLSelectElement>;
-
+	readonly dateElement: HTMLInputElement;
+	readonly utcOffsetElement: Selector<number, HTMLSelectElement>;
 	highResolution: boolean;
 	lastHours: number | null;
 	lastMinutes: number | null;

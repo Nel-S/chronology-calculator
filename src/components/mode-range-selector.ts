@@ -4,6 +4,11 @@ import {listSelector} from "./list-selector.js";
 import {Selector} from "./selector.js";
 
 const DEFAULT_RANGES: Record<string, (list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][]> = {
+	"Over All Time": function(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean = true): [number, number][] {
+		dates; // Unused
+		exclusive; // Unused
+		return [[0, list.entries.length - 1]];
+	},
 	"Before Start Date": function(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean = true): [number, number][] {
 		const maxIndex = maxEntryBeforeDateIndex(list, dates.lower, exclusive);
 		if (maxIndex === null) return [];
@@ -31,10 +36,17 @@ const DEFAULT_RANGES: Record<string, (list: TimeseriesList, dates: {lower: Date,
 		return [[maxIndex, minIndex]];
 	},
 	"Not Between Dates": function(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean = true): [number, number][] {
-		const beforeMaxIndex = maxEntryBeforeDateIndex(list, dates.lower, exclusive);
+		const output: [number, number][] = [];
 		const afterMinIndex = minEntryAfterDateIndex(list, dates.upper, exclusive);
-		if (beforeMaxIndex === null || afterMinIndex === null || beforeMaxIndex < afterMinIndex) return [];
-		return [[0, afterMinIndex], [beforeMaxIndex, list.entries.length - 1]];
+		const beforeMaxIndex = maxEntryBeforeDateIndex(list, dates.lower, exclusive);
+		// If both afterMin and beforeMax are valid date indices, but end is before start, abort
+		if (beforeMaxIndex !== null && afterMinIndex != null && beforeMaxIndex < afterMinIndex) return [];
+		/* Otherwise it's possible for one index to be valid, but for the other not to be, so we test and
+		   add each attempted index range independently. */
+		if (afterMinIndex !== null) output.push([0, afterMinIndex]);
+		if (beforeMaxIndex !== null) output.push([beforeMaxIndex, list.entries.length - 1]);
+		// Return the result.
+		return output;
 	}
 };
 
@@ -115,7 +127,7 @@ function minEntryAfterDateIndex(
 }
 
 class ModeRangeSelector {
-	rangeSelector: Selector<
+	readonly rangeSelector: Selector<
 		(list: TimeseriesList, dates: {lower: Date, upper: Date}, exclusive: boolean) => [number, number][],
 		HTMLSelectElement
 	>;
@@ -123,8 +135,8 @@ class ModeRangeSelector {
 	constructor(rangesElementID: string) {
 		this.rangeSelector = new Selector(rangesElementID, DEFAULT_RANGES);
 
-		if (this.rangeSelector.contains("Before End Date")) {
-			this.rangeSelector.element.value = "Before End Date";
+		if (this.rangeSelector.contains("Over All Time")) {
+			this.rangeSelector.element.value = "Over All Time";
 		}
 		ElementUtils.hideElement(this.rangeSelector.element);
 
